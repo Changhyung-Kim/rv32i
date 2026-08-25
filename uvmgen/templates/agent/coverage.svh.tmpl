@@ -1,0 +1,46 @@
+//======================================================================
+// {{apfx}}_coverage -- functional coverage on the {{name}} interface
+//======================================================================
+`ifndef {{APFX}}_COVERAGE_SVH
+`define {{APFX}}_COVERAGE_SVH
+
+class {{apfx}}_coverage extends uvm_subscriber #({{apfx}}_seq_item);
+
+  {{apfx}}_agent_cfg  cfg;
+  {{apfx}}_seq_item   item;
+
+  `uvm_component_utils({{apfx}}_coverage)
+
+  covergroup cg_{{name}};
+    option.per_instance = 1;
+    option.name         = "cg_{{name}}";
+{{#signals}}
+    cp_{{name}}:{{label_pad}} coverpoint item.{{name}}{{#is_vector}} { option.auto_bin_max = 8; }{{/is_vector}}{{^is_vector}};{{/is_vector}}
+{{/signals}}
+  endgroup : cg_{{name}}
+
+  function new(string name = "{{apfx}}_coverage", uvm_component parent = null);
+    super.new(name, parent);
+    cg_{{name}} = new();
+  endfunction : new
+
+  virtual function void build_phase(uvm_phase phase);
+    super.build_phase(phase);
+    void'(uvm_config_db #({{apfx}}_agent_cfg)::get(this, "", "cfg", cfg));
+  endfunction : build_phase
+
+  virtual function void write({{apfx}}_seq_item t);
+    if (cfg != null && !cfg.coverage_enable) return;
+    item = t;
+    cg_{{name}}.sample();
+  endfunction : write
+
+  virtual function void report_phase(uvm_phase phase);
+    `uvm_info(get_type_name(),
+              $sformatf("{{name}} functional coverage: %0.2f%%",
+                        cg_{{name}}.get_inst_coverage()), UVM_LOW)
+  endfunction : report_phase
+
+endclass : {{apfx}}_coverage
+
+`endif // {{APFX}}_COVERAGE_SVH

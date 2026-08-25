@@ -1,0 +1,108 @@
+# UVM testbench for an RV32I core.
+#
+#   python -m uvmgen gen -c examples/rv32i_core.yaml -o tb
+#
+# The core is the bus master on the instruction and data ports, so those
+# agents are declared with `role: slave`: the testbench answers the core's
+# requests.  The interrupt agent is a master (it drives pins into the core)
+# and the retirement agent is passive (monitor only).
+project: rv32i
+
+clock: clk
+reset: rst_n
+reset_active_low: true
+clock_period_ns: 10
+reset_cycles: 5
+timeout_ns: 2000000
+
+scoreboard: true
+coverage: true
+virtual_sequencer: true
+
+tests:
+  - sanity
+  - random
+  - irq_stress
+
+agents:
+  - name: imem
+    desc: instruction fetch port -- the testbench models the memory
+    role: slave
+    active: true
+    signals:
+      - {name: instr_req,    width: 1,  dir: out, desc: fetch request}
+      - {name: instr_addr,   width: 32, dir: out, desc: word aligned PC}
+      - {name: instr_gnt,    width: 1,  dir: in,  desc: request accepted}
+      - {name: instr_rvalid, width: 1,  dir: in,  desc: rdata valid}
+      - {name: instr_rdata,  width: 32, dir: in,  desc: fetched instruction}
+      - {name: instr_err,    width: 1,  dir: in,  desc: bus error}
+
+  - name: dmem
+    desc: load/store port -- the testbench models the memory
+    role: slave
+    active: true
+    signals:
+      - {name: data_req,    width: 1,  dir: out}
+      - {name: data_we,     width: 1,  dir: out, desc: "1 = store, 0 = load"}
+      - {name: data_be,     width: 4,  dir: out, desc: byte enables}
+      - {name: data_addr,   width: 32, dir: out}
+      - {name: data_wdata,  width: 32, dir: out}
+      - {name: data_gnt,    width: 1,  dir: in}
+      - {name: data_rvalid, width: 1,  dir: in}
+      - {name: data_rdata,  width: 32, dir: in}
+      - {name: data_err,    width: 1,  dir: in}
+
+  - name: irq
+    desc: interrupt pins driven into the core
+    role: master
+    active: true
+    signals:
+      - {name: irq_software, width: 1, dir: out}
+      - {name: irq_timer,    width: 1, dir: out}
+      - {name: irq_external, width: 1, dir: out}
+
+  - name: retire
+    desc: instruction retirement observation port (monitor only)
+    role: passive
+    signals:
+      - {name: rvfi_valid,    width: 1,  dir: out}
+      - {name: rvfi_pc,       width: 32, dir: out}
+      - {name: rvfi_insn,     width: 32, dir: out}
+      - {name: rvfi_rd_addr,  width: 5,  dir: out}
+      - {name: rvfi_rd_wdata, width: 32, dir: out}
+
+dut:
+  module: rv32i_core
+  instance: dut
+  # There is no RTL in this repository yet, so generate a stub with a matching
+  # port list: the testbench then compiles and runs end to end.  Set this to
+  # false (and drop tb/rv32i_core_stub.sv) once the real core exists.
+  stub: true
+  parameters:
+    RESET_ADDR: "32'h0000_0000"
+  connections:
+    clk_i:          clk
+    rst_ni:         rst_n
+    instr_req_o:    imem_if.instr_req
+    instr_addr_o:   imem_if.instr_addr
+    instr_gnt_i:    imem_if.instr_gnt
+    instr_rvalid_i: imem_if.instr_rvalid
+    instr_rdata_i:  imem_if.instr_rdata
+    instr_err_i:    imem_if.instr_err
+    data_req_o:     dmem_if.data_req
+    data_we_o:      dmem_if.data_we
+    data_be_o:      dmem_if.data_be
+    data_addr_o:    dmem_if.data_addr
+    data_wdata_o:   dmem_if.data_wdata
+    data_gnt_i:     dmem_if.data_gnt
+    data_rvalid_i:  dmem_if.data_rvalid
+    data_rdata_i:   dmem_if.data_rdata
+    data_err_i:     dmem_if.data_err
+    irq_software_i: irq_if.irq_software
+    irq_timer_i:    irq_if.irq_timer
+    irq_external_i: irq_if.irq_external
+    rvfi_valid_o:   retire_if.rvfi_valid
+    rvfi_pc_o:      retire_if.rvfi_pc
+    rvfi_insn_o:    retire_if.rvfi_insn
+    rvfi_rd_addr_o: retire_if.rvfi_rd_addr
+    rvfi_rd_wdata_o: retire_if.rvfi_rd_wdata

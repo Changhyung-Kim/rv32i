@@ -1,0 +1,70 @@
+//======================================================================
+// {{pfx}} virtual sequence library
+//
+// A virtual sequence runs on {{pfx}}_virtual_sequencer and orchestrates
+// the per-agent sequences.
+//======================================================================
+`ifndef {{PFX}}_VSEQ_LIB_SVH
+`define {{PFX}}_VSEQ_LIB_SVH
+
+class {{pfx}}_base_vseq extends uvm_sequence;
+
+  `uvm_object_utils({{pfx}}_base_vseq)
+  `uvm_declare_p_sequencer({{pfx}}_virtual_sequencer)
+
+  function new(string name = "{{pfx}}_base_vseq");
+    super.new(name);
+  endfunction : new
+
+endclass : {{pfx}}_base_vseq
+
+{{#tests}}
+//----------------------------------------------------------------------
+// {{name}}
+//----------------------------------------------------------------------
+class {{pfx}}_{{name}}_vseq extends {{pfx}}_base_vseq;
+
+  `uvm_object_utils({{pfx}}_{{name}}_vseq)
+
+  function new(string name = "{{pfx}}_{{name}}_vseq");
+    super.new(name);
+  endfunction : new
+
+  virtual task body();
+{{#is_sanity}}
+{{#active_agents}}
+    {{apfx}}_single_seq {{name}}_seq;
+{{/active_agents}}
+    `uvm_info(get_type_name(), "starting {{name}} virtual sequence", UVM_LOW)
+    // One transaction per agent, one agent after the other.
+{{#active_agents}}
+    {{name}}_seq = {{apfx}}_single_seq::type_id::create("{{name}}_seq");
+    {{name}}_seq.start(p_sequencer.{{name}}_sqr);
+{{/active_agents}}
+{{/is_sanity}}
+{{^is_sanity}}
+{{#active_agents}}
+    {{apfx}}_rand_seq {{name}}_seq;
+{{/active_agents}}
+    `uvm_info(get_type_name(), "starting {{name}} virtual sequence", UVM_LOW)
+    // Randomised traffic on every agent at the same time.
+    fork
+{{#active_agents}}
+      begin : {{name}}_thread
+        {{name}}_seq = {{apfx}}_rand_seq::type_id::create("{{name}}_seq");
+        if (!{{name}}_seq.randomize())
+          `uvm_error(get_type_name(), "{{name}}_seq randomization failed")
+        {{name}}_seq.start(p_sequencer.{{name}}_sqr);
+      end
+{{/active_agents}}
+    join
+{{/is_sanity}}
+{{^has_active_agents}}
+    `uvm_warning(get_type_name(), "no active agent to drive -- nothing to do")
+{{/has_active_agents}}
+  endtask : body
+
+endclass : {{pfx}}_{{name}}_vseq
+
+{{/tests}}
+`endif // {{PFX}}_VSEQ_LIB_SVH

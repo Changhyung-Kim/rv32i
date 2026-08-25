@@ -1,0 +1,42 @@
+//======================================================================
+// {{pfx}}_env_cfg -- one place to configure the whole environment
+//======================================================================
+`ifndef {{PFX}}_ENV_CFG_SVH
+`define {{PFX}}_ENV_CFG_SVH
+
+class {{pfx}}_env_cfg extends uvm_object;
+
+{{#agents}}
+  {{cfg_type_pad}} {{name}}_cfg;
+{{/agents}}
+
+  bit scoreboard_enable = {{#scoreboard}}1'b1{{/scoreboard}}{{^scoreboard}}1'b0{{/scoreboard}};
+  bit coverage_enable   = {{#coverage}}1'b1{{/coverage}}{{^coverage}}1'b0{{/coverage}};
+
+  `uvm_object_utils_begin({{pfx}}_env_cfg)
+    `uvm_field_int(scoreboard_enable, UVM_ALL_ON)
+    `uvm_field_int(coverage_enable,   UVM_ALL_ON)
+  `uvm_object_utils_end
+
+  function new(string name = "{{pfx}}_env_cfg");
+    super.new(name);
+{{#agents}}
+    {{cfg_field_pad}} = {{apfx}}_agent_cfg::type_id::create("{{name}}_cfg");
+{{/agents}}
+  endfunction : new
+
+  // Pull every virtual interface out of the config db.  Called by the base
+  // test so that a derived test can override a handle beforehand.
+  virtual function void get_vifs(uvm_component ctxt);
+{{#agents}}
+    if ({{name}}_cfg.vif == null)
+      if (!uvm_config_db #(virtual {{apfx}}_if)::get(
+              ctxt, "", "{{name}}_vif", {{name}}_cfg.vif))
+        `uvm_fatal("{{PFX}}_ENV_CFG",
+                   "virtual interface '{{name}}_vif' not found in uvm_config_db")
+{{/agents}}
+  endfunction : get_vifs
+
+endclass : {{pfx}}_env_cfg
+
+`endif // {{PFX}}_ENV_CFG_SVH

@@ -1,0 +1,29 @@
+//======================================================================
+// {{pfx}}_virtual_sequencer -- holds a handle to every agent sequencer
+//======================================================================
+`ifndef {{PFX}}_VIRTUAL_SEQUENCER_SVH
+`define {{PFX}}_VIRTUAL_SEQUENCER_SVH
+
+class {{pfx}}_virtual_sequencer extends uvm_sequencer;
+
+  {{pfx}}_env_cfg cfg;
+
+{{#active_agents}}
+  {{sqr_type_pad}} {{name}}_sqr;
+{{/active_agents}}
+
+  `uvm_component_utils({{pfx}}_virtual_sequencer)
+
+  function new(string name = "{{pfx}}_virtual_sequencer",
+               uvm_component parent = null);
+    super.new(name, parent);
+  endfunction : new
+
+  virtual function void build_phase(uvm_phase phase);
+    super.build_phase(phase);
+    void'(uvm_config_db #({{pfx}}_env_cfg)::get(this, "", "cfg", cfg));
+  endfunction : build_phase
+
+endclass : {{pfx}}_virtual_sequencer
+
+`endif // {{PFX}}_VIRTUAL_SEQUENCER_SVH

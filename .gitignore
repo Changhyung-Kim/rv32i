@@ -1,0 +1,21 @@
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+
+# simulator droppings, in case a testbench is generated in place
+tb/logs/
+*.vcd
+*.shm/
+work/
+simv
+simv.daidir/
+csrc/
+xcelium.d/
+INCA_libs/
+transcript
+vsim.wlf
+ucli.key
+.simvision/

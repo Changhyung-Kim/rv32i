@@ -1,0 +1,84 @@
+//======================================================================
+// {{apfx}}_driver -- drives the {{role}} side of the {{name}} interface
+//
+// The pin wiggling in drive_item() is a skeleton: it presents the
+// request, waits one clock and captures the response.  Replace it with
+// the real handshake of your protocol.
+//======================================================================
+`ifndef {{APFX}}_DRIVER_SVH
+`define {{APFX}}_DRIVER_SVH
+
+class {{apfx}}_driver extends uvm_driver #({{apfx}}_seq_item);
+
+  {{apfx}}_agent_cfg     cfg;
+  virtual {{apfx}}_if    vif;
+
+  `uvm_component_utils({{apfx}}_driver)
+
+  function new(string name = "{{apfx}}_driver", uvm_component parent = null);
+    super.new(name, parent);
+  endfunction : new
+
+  virtual function void build_phase(uvm_phase phase);
+    super.build_phase(phase);
+    if (!uvm_config_db #({{apfx}}_agent_cfg)::get(this, "", "cfg", cfg))
+      `uvm_fatal(get_type_name(), "agent cfg not found in uvm_config_db")
+    if (cfg.vif == null)
+      `uvm_fatal(get_type_name(), "cfg.vif is null -- set it from the test")
+    vif = cfg.vif;
+  endfunction : build_phase
+
+  virtual task run_phase(uvm_phase phase);
+    forever begin
+      fork
+        begin : drive_transactions
+          forever begin
+            seq_item_port.get_next_item(req);
+            `uvm_info(get_type_name(),
+                      $sformatf("driving %s", req.convert2string()), UVM_HIGH)
+            drive_item(req);
+            seq_item_port.item_done();
+          end
+        end
+        begin : reset_detected
+          wait ({{reset_asserted_vif}});
+        end
+      join_any
+      disable fork;
+      reset_signals();
+      `uvm_info(get_type_name(), "reset asserted -- driver idle", UVM_MEDIUM)
+      vif.wait_reset_release();
+    end
+  endtask : run_phase
+
+  // Park every driven signal in its idle state.
+  virtual task reset_signals();
+{{#driven_signals}}
+    vif.{{cb}}.{{name_pad}} <= {{reset_value}};
+{{/driven_signals}}
+{{^driven_signals}}
+    // This agent is passive on the pins: nothing to drive.
+{{/driven_signals}}
+  endtask : reset_signals
+
+  // TODO: replace with the real protocol handshake.
+  virtual task drive_item({{apfx}}_seq_item item);
+    repeat (item.delay) @(vif.{{cb}});
+
+    @(vif.{{cb}});
+{{#driven_signals}}
+    vif.{{cb}}.{{name_pad}} <= item.{{name}};
+{{/driven_signals}}
+
+    @(vif.{{cb}});
+{{#sampled_signals}}
+    item.{{name_pad}} = vif.{{cb}}.{{name}};
+{{/sampled_signals}}
+
+    // Return the driven signals to idle between transactions.
+    reset_signals();
+  endtask : drive_item
+
+endclass : {{apfx}}_driver
+
+`endif // {{APFX}}_DRIVER_SVH

@@ -1,0 +1,60 @@
+//======================================================================
+// {{apfx}}_agent
+//======================================================================
+`ifndef {{APFX}}_AGENT_SVH
+`define {{APFX}}_AGENT_SVH
+
+class {{apfx}}_agent extends uvm_agent;
+
+  {{apfx}}_agent_cfg  cfg;
+
+  {{apfx}}_monitor    monitor;
+  {{apfx}}_driver     driver;
+  {{apfx}}_sequencer  sequencer;
+  {{apfx}}_coverage   coverage;
+
+  // Re-exported so the environment does not have to reach into the monitor.
+  uvm_analysis_port #({{apfx}}_seq_item) ap;
+
+  `uvm_component_utils({{apfx}}_agent)
+
+  function new(string name = "{{apfx}}_agent", uvm_component parent = null);
+    super.new(name, parent);
+  endfunction : new
+
+  virtual function void build_phase(uvm_phase phase);
+    super.build_phase(phase);
+
+    if (!uvm_config_db #({{apfx}}_agent_cfg)::get(this, "", "cfg", cfg)) begin
+      `uvm_info(get_type_name(),
+                "no cfg in uvm_config_db -- creating a default one", UVM_MEDIUM)
+      cfg = {{apfx}}_agent_cfg::type_id::create("cfg");
+    end
+    // Make the cfg visible to every child component.
+    uvm_config_db #({{apfx}}_agent_cfg)::set(this, "*", "cfg", cfg);
+
+    monitor = {{apfx}}_monitor::type_id::create("monitor", this);
+
+    if (cfg.is_active == UVM_ACTIVE) begin
+      driver    = {{apfx}}_driver::type_id::create("driver", this);
+      sequencer = {{apfx}}_sequencer::type_id::create("sequencer", this);
+    end
+
+    if (cfg.coverage_enable)
+      coverage = {{apfx}}_coverage::type_id::create("coverage", this);
+  endfunction : build_phase
+
+  virtual function void connect_phase(uvm_phase phase);
+    super.connect_phase(phase);
+    ap = monitor.ap;
+
+    if (cfg.is_active == UVM_ACTIVE)
+      driver.seq_item_port.connect(sequencer.seq_item_export);
+
+    if (coverage != null)
+      monitor.ap.connect(coverage.analysis_export);
+  endfunction : connect_phase
+
+endclass : {{apfx}}_agent
+
+`endif // {{APFX}}_AGENT_SVH

@@ -1,0 +1,56 @@
+//======================================================================
+// {{apfx}}_monitor -- rebuilds transactions from the {{name}} pins
+//======================================================================
+`ifndef {{APFX}}_MONITOR_SVH
+`define {{APFX}}_MONITOR_SVH
+
+class {{apfx}}_monitor extends uvm_monitor;
+
+  {{apfx}}_agent_cfg  cfg;
+  virtual {{apfx}}_if vif;
+
+  uvm_analysis_port #({{apfx}}_seq_item) ap;
+
+  `uvm_component_utils({{apfx}}_monitor)
+
+  function new(string name = "{{apfx}}_monitor", uvm_component parent = null);
+    super.new(name, parent);
+    ap = new("ap", this);
+  endfunction : new
+
+  virtual function void build_phase(uvm_phase phase);
+    super.build_phase(phase);
+    if (!uvm_config_db #({{apfx}}_agent_cfg)::get(this, "", "cfg", cfg))
+      `uvm_fatal(get_type_name(), "agent cfg not found in uvm_config_db")
+    if (cfg.vif == null)
+      `uvm_fatal(get_type_name(), "cfg.vif is null -- set it from the test")
+    vif = cfg.vif;
+  endfunction : build_phase
+
+  virtual task run_phase(uvm_phase phase);
+    {{apfx}}_seq_item item;
+    forever begin
+      @(vif.mon_cb);
+      if ({{reset_asserted_vif}}) continue;
+      if (!transaction_seen())  continue;
+
+      item = {{apfx}}_seq_item::type_id::create("item");
+{{#signals}}
+      item.{{name_pad}} = vif.mon_cb.{{name}};
+{{/signals}}
+      item.delay = 0;
+
+      `uvm_info(get_type_name(),
+                $sformatf("collected %s", item.convert2string()), UVM_HIGH)
+      ap.write(item);
+    end
+  endtask : run_phase
+
+  // TODO: refine -- return 1 on the cycle a transaction completes.
+  virtual function bit transaction_seen();
+    return ({{valid_expr}});
+  endfunction : transaction_seen
+
+endclass : {{apfx}}_monitor
+
+`endif // {{APFX}}_MONITOR_SVH

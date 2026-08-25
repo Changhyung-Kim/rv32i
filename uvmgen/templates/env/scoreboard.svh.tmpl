@@ -1,0 +1,77 @@
+//======================================================================
+// {{pfx}}_scoreboard
+//
+// One analysis export per agent.  The reference model is a stub: fill in
+// predict()/compare() with the behaviour of your DUT.
+//======================================================================
+`ifndef {{PFX}}_SCOREBOARD_SVH
+`define {{PFX}}_SCOREBOARD_SVH
+
+{{#agents}}
+`uvm_analysis_imp_decl(_{{apfx}})
+{{/agents}}
+
+class {{pfx}}_scoreboard extends uvm_scoreboard;
+
+  {{pfx}}_env_cfg cfg;
+
+{{#agents}}
+  uvm_analysis_imp_{{apfx}} #({{apfx}}_seq_item, {{pfx}}_scoreboard) {{name}}_imp;
+{{/agents}}
+
+  // Transactions waiting to be checked, per source.
+{{#agents}}
+  protected {{item_type_pad}} {{name}}_q[$];
+{{/agents}}
+
+  protected int unsigned num_checked;
+  protected int unsigned num_failed;
+
+  `uvm_component_utils({{pfx}}_scoreboard)
+
+  function new(string name = "{{pfx}}_scoreboard", uvm_component parent = null);
+    super.new(name, parent);
+{{#agents}}
+    {{name}}_imp = new("{{name}}_imp", this);
+{{/agents}}
+  endfunction : new
+
+  virtual function void build_phase(uvm_phase phase);
+    super.build_phase(phase);
+    void'(uvm_config_db #({{pfx}}_env_cfg)::get(this, "", "cfg", cfg));
+  endfunction : build_phase
+
+{{#agents}}
+  virtual function void write_{{apfx}}({{apfx}}_seq_item item);
+    if (cfg != null && !cfg.scoreboard_enable) return;
+    `uvm_info(get_type_name(),
+              $sformatf("[{{name}}] %s", item.convert2string()), UVM_HIGH)
+    {{name}}_q.push_back(item);
+    check_{{apfx}}(item);
+  endfunction : write_{{apfx}}
+
+  // TODO: compare against the reference model.
+  virtual function void check_{{apfx}}({{apfx}}_seq_item item);
+    num_checked++;
+  endfunction : check_{{apfx}}
+
+{{/agents}}
+  virtual function void check_phase(uvm_phase phase);
+    super.check_phase(phase);
+{{#agents}}
+    if ({{name}}_q.size() != 0)
+      `uvm_warning(get_type_name(),
+                   $sformatf("%0d unchecked {{name}} transaction(s) left",
+                             {{name}}_q.size()))
+{{/agents}}
+  endfunction : check_phase
+
+  virtual function void report_phase(uvm_phase phase);
+    `uvm_info(get_type_name(),
+              $sformatf("scoreboard: %0d checked, %0d failed",
+                        num_checked, num_failed), UVM_LOW)
+  endfunction : report_phase
+
+endclass : {{pfx}}_scoreboard
+
+`endif // {{PFX}}_SCOREBOARD_SVH
