@@ -25,6 +25,7 @@ TEMPLATE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "templat
 SCOPE_PROJECT = "project"
 SCOPE_AGENT = "agent"
 SCOPE_TEST = "test"
+SCOPE_STUB = "stub"   # the project context with the DUT stub ports merged in
 
 
 @dataclass(frozen=True)
@@ -68,6 +69,8 @@ MANIFEST: Tuple[Rule, ...] = (
     Rule("test/pkg.sv.tmpl", "tests/{{pfx}}_test_pkg.sv"),
     # -- top level and build -------------------------------------------
     Rule("tb/tb_top.sv.tmpl", "tb/{{pfx}}_tb_top.sv"),
+    Rule("tb/dut_stub.sv.tmpl", "tb/{{dut.module}}_stub.sv", SCOPE_STUB,
+         when=lambda c: c["has_dut_stub"]),
     Rule("build/filelist.f.tmpl", "filelist.f"),
     Rule("build/Makefile.tmpl", "Makefile"),
     Rule("build/README.md.tmpl", "README.md"),
@@ -112,6 +115,8 @@ class Generator:
             return [{**base, **agent, "agent": agent} for agent in base["agents"]]
         if rule.scope == SCOPE_TEST:
             return [{**base, "test": test} for test in base["tests"]]
+        if rule.scope == SCOPE_STUB:
+            return [{**base, **base["dut_stub"]}]
         return [base]
 
     def render_all(self) -> List[GeneratedFile]:

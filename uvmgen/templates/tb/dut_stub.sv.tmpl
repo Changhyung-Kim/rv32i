@@ -1,0 +1,42 @@
+//======================================================================
+// {{module}} -- GENERATED STUB, not the real design
+//
+// It exists so the testbench elaborates, compiles and runs before any
+// RTL does: every output is parked at its idle value and no protocol is
+// honoured, so a test will drive pins and collect nothing.
+//
+// Drop this file from filelist.f (and delete it) as soon as the real
+// {{module}} is available -- the port list here is derived from the
+// interface signals, so the two should line up.
+//======================================================================
+`ifndef {{MODULE}}_STUB_SV
+`define {{MODULE}}_STUB_SV
+
+module {{module}}{{#has_parameters}} #(
+{{#parameters}}
+  parameter {{name}} = {{value}}{{#@notlast}},{{/@notlast}}
+{{/parameters}}
+){{/has_parameters}} (
+{{#ports}}
+  {{decl_pad}} {{name}}{{#@notlast}},{{/@notlast}}{{#note}}{{note_pad}}  // {{note}}{{/note}}
+{{/ports}}
+);
+
+{{#has_outputs}}
+  // Idle values. Replace with real behaviour, or replace the whole file.
+{{#outputs}}
+  assign {{name_pad}} = '0;
+{{/outputs}}
+{{/has_outputs}}
+{{^has_outputs}}
+  // This stub has no outputs to drive.
+{{/has_outputs}}
+
+{{#has_inputs}}
+  // Keep lint quiet about the inputs the stub ignores.
+  wire _unused_ok = &{1'b0, {{unused_inputs}}};
+{{/has_inputs}}
+
+endmodule : {{module}}
+
+`endif // {{MODULE}}_STUB_SV

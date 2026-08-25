@@ -333,8 +333,9 @@ class Dut:
     instance: str = "dut"
     parameters: Dict[str, Any] = field(default_factory=dict)
     connections: Dict[str, str] = field(default_factory=dict)
+    stub: bool = False
 
-    _KNOWN = {"module", "instance", "parameters", "connections", "connect"}
+    _KNOWN = {"module", "instance", "parameters", "connections", "connect", "stub"}
 
     @classmethod
     def from_dict(cls, data: Any, where: str) -> "Dut":
@@ -350,12 +351,19 @@ class Dut:
         parameters = data.get("parameters", {}) or {}
         if not isinstance(parameters, dict):
             raise ConfigError(f"{where}.parameters: expected a mapping name: value")
-        return cls(module, instance, parameters, {str(k): str(v) for k, v in connections.items()})
+        return cls(
+            module,
+            instance,
+            parameters,
+            {str(k): str(v) for k, v in connections.items()},
+            bool(data.get("stub", False)),
+        )
 
     def context(self) -> Dict[str, Any]:
         return {
             "module": self.module,
             "instance": self.instance,
+            "stub": self.stub,
             "has_parameters": bool(self.parameters),
             "parameters": [
                 {"name": k, "value": v} for k, v in self.parameters.items()
@@ -428,7 +436,7 @@ class Project:
         if not isinstance(clock_period, (int, float)) or clock_period <= 0:
             raise ConfigError("config.clock_period_ns: must be a positive number")
         dut = data.get("dut")
-        return cls(
+        project = cls(
             name=name,
             agents=agents,
             prefix=prefix,
@@ -446,11 +454,110 @@ class Project:
             dut=Dut.from_dict(dut, "config.dut") if dut else None,
             author=str(data.get("author", "")),
         )
+        # A stub with no explicit port map is wired up by signal name.
+        if project.dut and project.dut.stub and not project.dut.connections:
+            project.dut.connections = project.auto_connections()
+        return project
 
     # -- derived ---------------------------------------------------------
     @property
     def pfx(self) -> str:
         return self.prefix or self.name
+
+    def auto_connections(self) -> Dict[str, str]:
+        """Wire the DUT by signal name: port ``addr`` <- ``bus_if.addr``.
+
+        Only used for a generated stub, where the port names are ours to
+        choose.  Real RTL gets an explicit ``connections:`` map.
+        """
+        connections = {self.clock: self.clock, self.reset: self.reset}
+        seen: Dict[str, str] = {}
+        for agent in self.agents:
+            for signal in agent.signals:
+                if signal.name in (self.clock, self.reset):
+                    raise ConfigError(
+                        f"config.agents[{agent.name}].signals: {signal.name!r} "
+                        f"collides with the clock/reset name; write an explicit "
+                        f"dut.connections map"
+                    )
+                if signal.name in seen:
+                    raise ConfigError(
+                        f"config.dut: cannot wire the stub by name -- "
+                        f"{signal.name!r} appears in both the {seen[signal.name]!r} "
+                        f"and {agent.name!r} agents; write an explicit "
+                        f"dut.connections map"
+                    )
+                seen[signal.name] = agent.name
+                connections[signal.name] = f"{agent.name}_if.{signal.name}"
+        return connections
+
+    def stub_context(self) -> Optional[Dict[str, Any]]:
+        """Port list for a generated DUT stub, or None when none is wanted.
+
+        A port is an input exactly when the testbench actively drives the
+        signal behind it, which makes the rule work for master agents (the
+        testbench drives the requests), slave agents (it drives the responses)
+        and passive agents (it drives nothing, so the DUT sources everything).
+        """
+        if self.dut is None or not self.dut.stub:
+            return None
+
+        index: Dict[str, Signal] = {}
+        driven: set = set()
+        for agent in self.agents:
+            for signal in agent.signals:
+                index[f"{agent.name}_if.{signal.name}"] = signal
+            if agent.active:
+                for signal in agent.driven():
+                    driven.add(f"{agent.name}_if.{signal.name}")
+
+        ports: List[Dict[str, Any]] = []
+        for port, expr in self.dut.connections.items():
+            signal = index.get(expr)
+            if signal is not None:
+                direction = "input" if expr in driven else "output"
+                packed, note = signal.packed, signal.desc
+            elif expr in (self.clock, self.reset):
+                direction, packed, note = "input", "", ""
+            else:
+                # An expression uvmgen cannot resolve: keep the port so the
+                # instantiation still elaborates, and say so loudly.
+                direction, packed = "input", ""
+                note = f"TODO: uvmgen could not resolve {expr}"
+            ports.append({
+                "name": port,
+                "dir": direction,
+                "packed": packed,
+                "note": note,
+                "is_output": direction == "output",
+            })
+
+        # "input " / "output" padded to the same width keeps the type column
+        # straight, which a plain ljust of the whole declaration would not.
+        def declaration(port: Dict[str, Any]) -> str:
+            return f"{port['dir']:<6} logic {port['packed']}".rstrip()
+
+        decl_pad = max(len(declaration(p)) for p in ports)
+        name_pad = max(len(p["name"]) for p in ports)
+        for port in ports:
+            port["decl_pad"] = declaration(port).ljust(decl_pad)
+            port["name_pad"] = port["name"].ljust(name_pad)
+            port["note_pad"] = " " * (name_pad - len(port["name"]))
+        outputs = [p for p in ports if p["is_output"]]
+        inputs = [p for p in ports if not p["is_output"]]
+        return {
+            "module": self.dut.module,
+            "MODULE": self.dut.module.upper(),
+            "has_parameters": bool(self.dut.parameters),
+            "parameters": [{"name": k, "value": v}
+                           for k, v in self.dut.parameters.items()],
+            "ports": ports,
+            "outputs": outputs,
+            "has_outputs": bool(outputs),
+            "inputs": inputs,
+            "has_inputs": bool(inputs),
+            "unused_inputs": _wrap_names([p["name"] for p in inputs], indent=22),
+        }
 
     def context(self) -> Dict[str, Any]:
         half_period = self.clock_period_ns / 2.0
@@ -518,7 +625,25 @@ class Project:
             "default_test": self.tests[0] if self.tests else "base",
             "has_dut": self.dut is not None,
             "dut": self.dut.context() if self.dut else {},
+            "dut_stub": self.stub_context() or {},
+            "has_dut_stub": self.stub_context() is not None,
         }
+
+
+def _wrap_names(names: List[str], indent: int, width: int = 76) -> str:
+    """Lay a comma separated name list out over several indented lines."""
+    lines: List[str] = []
+    current = ""
+    for name in names:
+        piece = f"{name}, "
+        if current and indent + len(current) + len(piece) > width:
+            lines.append(current.rstrip())
+            current = ""
+        current += piece
+    if current:
+        lines.append(current.rstrip().rstrip(","))
+    pad = " " * indent
+    return f"\n{pad}".join(lines)
 
 
 def _num(value: float) -> str:

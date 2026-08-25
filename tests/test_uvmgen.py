@@ -285,6 +285,62 @@ class TestGenerator(unittest.TestCase):
         self.assertIn(".req_o(bus_if.req)", top)
         self.assertNotIn("TODO: instantiate the DUT", top)
 
+    def test_stub_is_generated_with_resolved_port_directions(self):
+        data = minimal(dut={"module": "tiny_top", "stub": True})
+        files = self.files(data)
+        stub = files["tb/tiny_top_stub.sv"]
+        # The testbench drives req/addr (master agent), so they are DUT inputs;
+        # rdata comes back from the design, so it is an output.
+        self.assertIn("input  logic        req,", stub)
+        self.assertIn("input  logic [31:0] addr,", stub)
+        self.assertIn("output logic [31:0] rdata", stub)
+        self.assertIn("module tiny_top", stub)
+        self.assertIn("assign rdata = '0;", squeeze(stub))
+        # ...and it is wired up by name in the top and listed for compilation.
+        self.assertIn(".addr(bus_if.addr)", files["tb/tiny_tb_top.sv"])
+        self.assertIn("tb/tiny_top_stub.sv", files["filelist.f"])
+
+    def test_stub_directions_follow_the_agent_role(self):
+        data = minimal(dut={"module": "tiny_top", "stub": True})
+        data["agents"][0]["role"] = "slave"
+        stub = self.files(data)["tb/tiny_top_stub.sv"]
+        # A slave agent answers the design, so req/addr come out of the design.
+        self.assertIn("output logic        req,", stub)
+        self.assertIn("input  logic [31:0] rdata", stub)
+
+    def test_passive_agent_signals_are_stub_outputs(self):
+        data = minimal(dut={"module": "tiny_top", "stub": True})
+        data["agents"].append({"name": "obs", "role": "passive",
+                               "signals": [{"name": "trace", "width": 8}]})
+        stub = self.files(data)["tb/tiny_top_stub.sv"]
+        self.assertIn("output logic [7:0]  trace", stub)
+
+    def test_no_stub_unless_asked_for(self):
+        paths = set(self.files(minimal(dut={"module": "tiny_top"})))
+        self.assertNotIn("tb/tiny_top_stub.sv", paths)
+        self.assertNotIn("tb/tiny_top_stub.sv", set(self.files(minimal())))
+
+    def test_stub_name_wiring_conflicts_are_reported(self):
+        data = minimal(dut={"module": "tiny_top", "stub": True})
+        data["agents"].append({"name": "other", "signals": [{"name": "addr"}]})
+        with self.assertRaises(ConfigError) as ctx:
+            Project.from_dict(data)
+        self.assertIn("explicit dut.connections", str(ctx.exception))
+
+    def test_explicit_connections_win_over_name_wiring(self):
+        data = minimal(dut={"module": "tiny_top", "stub": True,
+                            "connections": {"clk_i": "clk",
+                                            "a_o": "bus_if.addr"}})
+        stub = self.files(data)["tb/tiny_top_stub.sv"]
+        self.assertIn("input  logic [31:0] a_o", stub)
+        self.assertNotIn("req", stub)
+
+    def test_unresolvable_connection_is_flagged_in_the_stub(self):
+        data = minimal(dut={"module": "tiny_top", "stub": True,
+                            "connections": {"spare_i": "some_wire"}})
+        stub = self.files(data)["tb/tiny_top_stub.sv"]
+        self.assertIn("TODO: uvmgen could not resolve some_wire", stub)
+
     def test_without_dut_a_wiring_hint_is_emitted(self):
         top = self.files(minimal())["tb/tiny_tb_top.sv"]
         self.assertIn("TODO: instantiate the DUT", top)
@@ -376,6 +432,18 @@ class TestGeneratedSystemVerilog(unittest.TestCase):
             self.assertIn(f'`include "rv32i_imem_{suffix}.svh"', pkg)
         # The interface must NOT be compiled inside the package.
         self.assertNotIn('`include "rv32i_imem_if.sv"', pkg)
+
+    def test_example_stub_matches_the_dut_instantiation(self):
+        project = load_config(os.path.join(EXAMPLES, "rv32i_core.yaml"))
+        files = {f.path: f.content for f in Generator(project).render_all()}
+        stub = files["tb/rv32i_core_stub.sv"]
+        top = files["tb/rv32i_tb_top.sv"]
+        for port in project.dut.connections:
+            self.assertIn(port, stub, f"{port} missing from the stub")
+            self.assertIn(f".{port}(", top)
+        self.assertIn("output logic [31:0] instr_addr_o,", stub)
+        self.assertIn("input  logic [31:0] instr_rdata_i,", stub)
+        self.assertIn("output logic        rvfi_valid_o,", stub)
 
     def test_filelist_orders_interfaces_before_packages(self):
         project = load_config(os.path.join(EXAMPLES, "rv32i_core.yaml"))

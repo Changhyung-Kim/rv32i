@@ -74,6 +74,10 @@ agents:
 dut:
   module: rv32i_core
   instance: dut
+  # There is no RTL in this repository yet, so generate a stub with a matching
+  # port list: the testbench then compiles and runs end to end.  Set this to
+  # false (and drop tb/rv32i_core_stub.sv) once the real core exists.
+  stub: true
   parameters:
     RESET_ADDR: "32'h0000_0000"
   connections:

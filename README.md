@@ -74,11 +74,34 @@ agents:
 dut:                      # optional: wire the DUT up in the testbench top
   module: rv32i_core
   instance: dut
+  stub: true              # also generate a stub so the TB runs before the RTL
   parameters: {RESET_ADDR: "32'h0000_0000"}
   connections:
     clk_i: clk
     instr_req_o: imem_if.instr_req
 ```
+
+### The DUT stub
+
+`stub: true` writes `tb/<module>_stub.sv`: a module with the right name and a
+port list derived from the interfaces, every output parked at `'0`. It is added
+to `filelist.f`, so the testbench compiles, elaborates and runs a test to
+completion before any RTL exists — useful for checking the environment itself.
+
+Port directions are not guessed from the port names. A port is an **input**
+exactly when the testbench actively drives the signal behind it, which comes
+out right for all three agent kinds:
+
+| agent | testbench drives | so the stub port is |
+|-------|------------------|---------------------|
+| `master` | the `out` signals | input for `out`, output for `in` |
+| `slave`  | the `in` signals  | output for `out`, input for `in` |
+| `passive`| nothing           | output for everything |
+
+With no `connections:` map the stub is wired by signal name
+(`addr` ⟵ `bus_if.addr`); uvmgen refuses to guess if two agents share a signal
+name and asks for an explicit map. Delete the stub file and its line in
+`filelist.f` once the real design is in place.
 
 ### Signal directions
 
@@ -129,7 +152,8 @@ scoreboard counts them and the test prints `*** TEST PASSED ***`. Four places
 carry a `TODO` because only you know the protocol:
 
 1. `tb/<project>_tb_top.sv` — instantiate the DUT (or describe it under `dut:`
-   in the config and it is instantiated for you).
+   in the config and it is instantiated for you; `stub: true` even writes a
+   placeholder design so the testbench runs today).
 2. `<agent>_driver.svh` — `drive_item()` presents the request for one clock;
    replace it with the real handshake.
 3. `<agent>_monitor.svh` — `transaction_seen()` guesses at a request/valid
@@ -163,7 +187,8 @@ uvmgen/
   cli.py            command line front end
   templates/        the SystemVerilog templates
 examples/
-  rv32i_core.yaml   an RV32I core: imem, dmem, irq and a passive retire agent
+  rv32i_core.yaml   an RV32I core: imem, dmem, irq and a passive retire agent,
+                    plus a generated DUT stub (there is no RTL here yet)
   simple_bus.json   the same thing in JSON, single agent, no virtual sequencer
 tests/              unit tests, including structural checks on generated code
 ```

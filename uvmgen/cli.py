@@ -45,9 +45,13 @@ agents:
       - {{name: rdata, width: 32, dir: in}}
 
 # Optional: instantiate the DUT in the testbench top.
+#   stub: true also writes tb/<module>_stub.sv -- a placeholder design with a
+#   matching port list, so the testbench runs before the RTL exists.  Without a
+#   connections map the stub is wired by signal name.
 # dut:
 #   module: {name}_top
 #   instance: dut
+#   stub: true
 #   parameters:
 #     RESET_ADDR: "32'h0000_0000"
 #   connections:
