@@ -1,0 +1,93 @@
+//======================================================================
+// {{pfx}}_tb_top -- clock, reset, interfaces, DUT and run_test()
+//======================================================================
+`timescale {{timescale}}
+
+module {{pfx}}_tb_top;
+
+  import uvm_pkg::*;
+  `include "uvm_macros.svh"
+
+{{#agents}}
+  import {{apfx}}_pkg::*;
+{{/agents}}
+  import {{pfx}}_env_pkg::*;
+  import {{pfx}}_test_pkg::*;
+
+  //--------------------------------------------------------------------
+  // Clock and reset
+  //--------------------------------------------------------------------
+  logic {{clock}};
+  logic {{reset}};
+
+  initial begin
+    {{clock}} = 1'b0;
+    forever #({{half_period_ns}}ns) {{clock}} = ~{{clock}};
+  end
+
+  initial begin
+    {{reset}} = {{reset_assert}};
+    repeat ({{reset_cycles}}) @(posedge {{clock}});
+    {{reset}} <= {{reset_deassert}};
+    `uvm_info("TB_TOP", "reset released", UVM_LOW)
+  end
+
+  //--------------------------------------------------------------------
+  // Interfaces
+  //--------------------------------------------------------------------
+{{#agents}}
+  {{apfx}}_if {{name}}_if (.{{clock}}({{clock}}), .{{reset}}({{reset}}));
+{{/agents}}
+
+  //--------------------------------------------------------------------
+  // DUT
+  //--------------------------------------------------------------------
+{{#has_dut}}
+{{#dut}}
+  {{module}}{{#has_parameters}} #(
+{{#parameters}}
+    .{{name}}({{value}}){{#@notlast}},{{/@notlast}}
+{{/parameters}}
+  ){{/has_parameters}} {{instance}} (
+{{#connections}}
+    .{{port}}({{signal}}){{#@notlast}},{{/@notlast}}
+{{/connections}}
+  );
+{{/dut}}
+{{/has_dut}}
+{{^has_dut}}
+  // TODO: instantiate the DUT and wire it to the interface signals, e.g.
+  //
+  //   {{pfx}}_top dut (
+  //     .{{clock}} ({{clock}}),
+  //     .{{reset}} ({{reset}}),
+{{#agents}}
+{{#iface_signals}}
+  //     .{{name_pad}} ({{path}}),
+{{/iface_signals}}
+{{/agents}}
+  //   );
+{{/has_dut}}
+
+  //--------------------------------------------------------------------
+  // Hand the interfaces to the UVM world and start the test
+  //--------------------------------------------------------------------
+  initial begin
+{{#agents}}
+    uvm_config_db #(virtual {{apfx}}_if)::set(null, "*", "{{name}}_vif", {{name}}_if);
+{{/agents}}
+    run_test();
+  end
+
+  //--------------------------------------------------------------------
+  // Waves: +DUMP on the command line
+  //--------------------------------------------------------------------
+  initial begin
+    $timeformat(-9, 0, " ns", 10);
+    if ($test$plusargs("DUMP")) begin
+      $dumpfile("{{pfx}}_tb_top.vcd");
+      $dumpvars(0, {{pfx}}_tb_top);
+    end
+  end
+
+endmodule : {{pfx}}_tb_top

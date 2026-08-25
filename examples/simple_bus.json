@@ -1,0 +1,23 @@
+{
+  "project": "simple",
+  "clock": "clk",
+  "reset": "reset",
+  "reset_active_low": false,
+  "clock_period_ns": 4,
+  "scoreboard": true,
+  "virtual_sequencer": false,
+  "tests": ["sanity"],
+  "agents": [
+    {
+      "name": "bus",
+      "desc": "single master agent, active-high reset, no virtual sequencer",
+      "role": "master",
+      "signals": [
+        {"name": "valid", "width": 1, "dir": "out"},
+        {"name": "ready", "width": 1, "dir": "in"},
+        {"name": "addr", "width": 16, "dir": "out"},
+        {"name": "data", "width": 8, "dir": "out"}
+      ]
+    }
+  ]
+}

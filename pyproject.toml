@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "uvmgen"
+version = "1.0.0"
+description = "Generate a complete UVM testbench skeleton from a short YAML description of the interfaces"
+readme = "README.md"
+requires-python = ">=3.8"
+license = {text = "MIT"}
+keywords = ["uvm", "systemverilog", "verification", "testbench", "generator", "rv32i"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Topic :: Software Development :: Code Generators",
+  "Topic :: Scientific/Engineering :: Electronic Design Automation (EDA)",
+]
+
+# PyYAML is only needed for YAML configs; JSON works out of the box.
+dependencies = []
+
+[project.optional-dependencies]
+yaml = ["pyyaml>=5.1"]
+
+[project.scripts]
+uvmgen = "uvmgen.cli:main"
+
+[tool.setuptools]
+packages = ["uvmgen"]
+
+[tool.setuptools.package-data]
+uvmgen = ["templates/*.tmpl", "templates/*/*.tmpl"]

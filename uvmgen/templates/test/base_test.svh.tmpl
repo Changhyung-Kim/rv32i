@@ -1,0 +1,67 @@
+//======================================================================
+// {{pfx}}_base_test -- builds the environment, every test extends this
+//======================================================================
+`ifndef {{PFX}}_BASE_TEST_SVH
+`define {{PFX}}_BASE_TEST_SVH
+
+class {{pfx}}_base_test extends uvm_test;
+
+  {{pfx}}_env     env;
+  {{pfx}}_env_cfg cfg;
+
+  `uvm_component_utils({{pfx}}_base_test)
+
+  function new(string name = "{{pfx}}_base_test", uvm_component parent = null);
+    super.new(name, parent);
+  endfunction : new
+
+  virtual function void build_phase(uvm_phase phase);
+    super.build_phase(phase);
+
+    cfg = {{pfx}}_env_cfg::type_id::create("cfg");
+    configure_env();
+    cfg.get_vifs(this);
+    uvm_config_db #({{pfx}}_env_cfg)::set(this, "env*", "cfg", cfg);
+
+    env = {{pfx}}_env::type_id::create("env", this);
+  endfunction : build_phase
+
+  // Override in a derived test to change agent knobs before the build.
+  virtual function void configure_env();
+{{#agents}}
+    {{lhs_is_active}} = {{#is_active}}UVM_ACTIVE{{/is_active}}{{^is_active}}UVM_PASSIVE{{/is_active}};
+    {{lhs_coverage_enable}} = {{#coverage}}1'b1{{/coverage}}{{^coverage}}1'b0{{/coverage}};
+{{/agents}}
+  endfunction : configure_env
+
+  virtual function void end_of_elaboration_phase(uvm_phase phase);
+    super.end_of_elaboration_phase(phase);
+    if (uvm_report_enabled(UVM_HIGH))
+      uvm_top.print_topology();
+  endfunction : end_of_elaboration_phase
+
+  virtual function void start_of_simulation_phase(uvm_phase phase);
+    super.start_of_simulation_phase(phase);
+    // +UVM_TIMEOUT on the command line wins over the configured default.
+    if (!$test$plusargs("UVM_TIMEOUT"))
+      uvm_top.set_timeout({{timeout_ns}}ns, 1);
+  endfunction : start_of_simulation_phase
+
+  // Give the DUT a few idle clocks after reset before traffic starts.
+  virtual task reset_phase(uvm_phase phase);
+    super.reset_phase(phase);
+  endtask : reset_phase
+
+  virtual function void report_phase(uvm_phase phase);
+    uvm_report_server server = uvm_report_server::get_server();
+    super.report_phase(phase);
+    if (server.get_severity_count(UVM_FATAL) +
+        server.get_severity_count(UVM_ERROR) == 0)
+      `uvm_info(get_type_name(), "\n\n*** TEST PASSED ***\n", UVM_NONE)
+    else
+      `uvm_info(get_type_name(), "\n\n*** TEST FAILED ***\n", UVM_NONE)
+  endfunction : report_phase
+
+endclass : {{pfx}}_base_test
+
+`endif // {{PFX}}_BASE_TEST_SVH

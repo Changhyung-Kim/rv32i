@@ -1,0 +1,54 @@
+//======================================================================
+// {{pfx}}_{{test.name}}_test
+//======================================================================
+`ifndef {{PFX}}_{{test.NAME}}_TEST_SVH
+`define {{PFX}}_{{test.NAME}}_TEST_SVH
+
+class {{pfx}}_{{test.name}}_test extends {{pfx}}_base_test;
+
+  `uvm_component_utils({{pfx}}_{{test.name}}_test)
+
+  function new(string name = "{{pfx}}_{{test.name}}_test",
+               uvm_component parent = null);
+    super.new(name, parent);
+  endfunction : new
+
+  virtual task run_phase(uvm_phase phase);
+{{#virtual_sequencer}}
+    {{pfx}}_{{test.name}}_vseq vseq;
+
+    phase.raise_objection(this, "{{test.name}}");
+
+    vseq = {{pfx}}_{{test.name}}_vseq::type_id::create("vseq");
+    if (!vseq.randomize())
+      `uvm_error(get_type_name(), "vseq randomization failed")
+    vseq.start(env.vseqr);
+
+    // Let the last transaction drain out of the DUT.
+    #({{drain_ns}}ns);
+    phase.drop_objection(this, "{{test.name}}");
+{{/virtual_sequencer}}
+{{^virtual_sequencer}}
+{{#active_agents}}
+    {{apfx}}_rand_seq {{name}}_seq;
+{{/active_agents}}
+
+    phase.raise_objection(this, "{{test.name}}");
+    fork
+{{#active_agents}}
+      begin : {{name}}_thread
+        {{name}}_seq = {{apfx}}_rand_seq::type_id::create("{{name}}_seq");
+        if (!{{name}}_seq.randomize())
+          `uvm_error(get_type_name(), "{{name}}_seq randomization failed")
+        {{name}}_seq.start(env.{{name}}_agent.sequencer);
+      end
+{{/active_agents}}
+    join
+    #({{drain_ns}}ns);
+    phase.drop_objection(this, "{{test.name}}");
+{{/virtual_sequencer}}
+  endtask : run_phase
+
+endclass : {{pfx}}_{{test.name}}_test
+
+`endif // {{PFX}}_{{test.NAME}}_TEST_SVH

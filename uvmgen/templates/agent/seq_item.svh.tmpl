@@ -1,0 +1,36 @@
+//======================================================================
+// {{apfx}}_seq_item -- transaction carried by the {{name}} agent
+//======================================================================
+`ifndef {{APFX}}_SEQ_ITEM_SVH
+`define {{APFX}}_SEQ_ITEM_SVH
+
+class {{apfx}}_seq_item extends uvm_sequence_item;
+
+{{#signals}}
+  {{rand_kw}}{{decl_pad}} {{name}};{{#desc}}  // {{desc}}{{/desc}}
+{{/signals}}
+
+  // Inter-transaction idle cycles inserted by the driver.
+  rand int unsigned delay;
+
+  `uvm_object_utils_begin({{apfx}}_seq_item)
+{{#signals}}
+    `uvm_field_int({{name_comma}} UVM_ALL_ON | UVM_HEX)
+{{/signals}}
+    `uvm_field_int(delay, UVM_ALL_ON | UVM_DEC | UVM_NOCOMPARE)
+  `uvm_object_utils_end
+
+  constraint c_delay { soft delay inside {[0:3]}; }
+
+  function new(string name = "{{apfx}}_seq_item");
+    super.new(name);
+  endfunction : new
+
+  virtual function string convert2string();
+    return $sformatf("{{#signals}}{{name}}=0x%0h {{/signals}}delay=%0d",
+                     {{#signals}}{{name}}, {{/signals}}delay);
+  endfunction : convert2string
+
+endclass : {{apfx}}_seq_item
+
+`endif // {{APFX}}_SEQ_ITEM_SVH

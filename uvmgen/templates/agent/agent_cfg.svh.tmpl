@@ -1,0 +1,34 @@
+//======================================================================
+// {{apfx}}_agent_cfg -- knobs and the virtual interface handle
+//======================================================================
+`ifndef {{APFX}}_AGENT_CFG_SVH
+`define {{APFX}}_AGENT_CFG_SVH
+
+class {{apfx}}_agent_cfg extends uvm_object;
+
+  // Set by the test (or by the top level through uvm_config_db).
+  virtual {{apfx}}_if vif;
+
+  uvm_active_passive_enum is_active       = {{#is_active}}UVM_ACTIVE{{/is_active}}{{^is_active}}UVM_PASSIVE{{/is_active}};
+  bit                    coverage_enable  = {{#coverage}}1'b1{{/coverage}}{{^coverage}}1'b0{{/coverage}};
+  bit                    checks_enable    = 1'b1;
+
+  // Driver pacing knobs.
+  int unsigned min_delay = 0;
+  int unsigned max_delay = 3;
+
+  `uvm_object_utils_begin({{apfx}}_agent_cfg)
+    `uvm_field_enum(uvm_active_passive_enum, is_active, UVM_ALL_ON)
+    `uvm_field_int(coverage_enable, UVM_ALL_ON)
+    `uvm_field_int(checks_enable,   UVM_ALL_ON)
+    `uvm_field_int(min_delay,       UVM_ALL_ON | UVM_DEC)
+    `uvm_field_int(max_delay,       UVM_ALL_ON | UVM_DEC)
+  `uvm_object_utils_end
+
+  function new(string name = "{{apfx}}_agent_cfg");
+    super.new(name);
+  endfunction : new
+
+endclass : {{apfx}}_agent_cfg
+
+`endif // {{APFX}}_AGENT_CFG_SVH

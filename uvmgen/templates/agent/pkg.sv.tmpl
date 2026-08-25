@@ -1,0 +1,26 @@
+//======================================================================
+// {{apfx}}_pkg -- everything the {{name}} agent needs
+//
+// Compile {{apfx}}_if.sv separately: an interface cannot live in a
+// package.
+//======================================================================
+`ifndef {{APFX}}_PKG_SV
+`define {{APFX}}_PKG_SV
+
+package {{apfx}}_pkg;
+
+  import uvm_pkg::*;
+  `include "uvm_macros.svh"
+
+  `include "{{apfx}}_seq_item.svh"
+  `include "{{apfx}}_agent_cfg.svh"
+  `include "{{apfx}}_sequencer.svh"
+  `include "{{apfx}}_driver.svh"
+  `include "{{apfx}}_monitor.svh"
+  `include "{{apfx}}_coverage.svh"
+  `include "{{apfx}}_agent.svh"
+  `include "{{apfx}}_seq_lib.svh"
+
+endpackage : {{apfx}}_pkg
+
+`endif // {{APFX}}_PKG_SV

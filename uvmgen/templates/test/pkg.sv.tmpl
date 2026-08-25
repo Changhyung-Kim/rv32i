@@ -1,0 +1,24 @@
+//======================================================================
+// {{pfx}}_test_pkg -- the tests, imported by the testbench top
+//======================================================================
+`ifndef {{PFX}}_TEST_PKG_SV
+`define {{PFX}}_TEST_PKG_SV
+
+package {{pfx}}_test_pkg;
+
+  import uvm_pkg::*;
+  `include "uvm_macros.svh"
+
+{{#agents}}
+  import {{apfx}}_pkg::*;
+{{/agents}}
+  import {{pfx}}_env_pkg::*;
+
+  `include "{{pfx}}_base_test.svh"
+{{#tests}}
+  `include "{{pfx}}_{{name}}_test.svh"
+{{/tests}}
+
+endpackage : {{pfx}}_test_pkg
+
+`endif // {{PFX}}_TEST_PKG_SV

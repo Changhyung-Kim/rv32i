@@ -1,0 +1,24 @@
+//======================================================================
+// {{apfx}}_sequencer
+//======================================================================
+`ifndef {{APFX}}_SEQUENCER_SVH
+`define {{APFX}}_SEQUENCER_SVH
+
+class {{apfx}}_sequencer extends uvm_sequencer #({{apfx}}_seq_item);
+
+  {{apfx}}_agent_cfg cfg;
+
+  `uvm_component_utils({{apfx}}_sequencer)
+
+  function new(string name = "{{apfx}}_sequencer", uvm_component parent = null);
+    super.new(name, parent);
+  endfunction : new
+
+  virtual function void build_phase(uvm_phase phase);
+    super.build_phase(phase);
+    void'(uvm_config_db #({{apfx}}_agent_cfg)::get(this, "", "cfg", cfg));
+  endfunction : build_phase
+
+endclass : {{apfx}}_sequencer
+
+`endif // {{APFX}}_SEQUENCER_SVH

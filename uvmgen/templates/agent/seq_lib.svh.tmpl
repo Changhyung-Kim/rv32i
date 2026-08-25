@@ -1,0 +1,76 @@
+//======================================================================
+// {{apfx}} sequence library
+//======================================================================
+`ifndef {{APFX}}_SEQ_LIB_SVH
+`define {{APFX}}_SEQ_LIB_SVH
+
+//----------------------------------------------------------------------
+// Base sequence: every {{name}} sequence should extend this one.
+//----------------------------------------------------------------------
+class {{apfx}}_base_seq extends uvm_sequence #({{apfx}}_seq_item);
+
+  `uvm_object_utils({{apfx}}_base_seq)
+  `uvm_declare_p_sequencer({{apfx}}_sequencer)
+
+  function new(string name = "{{apfx}}_base_seq");
+    super.new(name);
+  endfunction : new
+
+endclass : {{apfx}}_base_seq
+
+//----------------------------------------------------------------------
+// A single randomised transaction.
+//----------------------------------------------------------------------
+class {{apfx}}_single_seq extends {{apfx}}_base_seq;
+
+  {{apfx}}_seq_item item;
+
+  `uvm_object_utils({{apfx}}_single_seq)
+
+  function new(string name = "{{apfx}}_single_seq");
+    super.new(name);
+  endfunction : new
+
+  virtual task body();
+    item = {{apfx}}_seq_item::type_id::create("item");
+    start_item(item);
+    if (!item.randomize())
+      `uvm_error(get_type_name(), "randomization failed")
+    finish_item(item);
+    `uvm_info(get_type_name(),
+              $sformatf("sent %s", item.convert2string()), UVM_HIGH)
+  endtask : body
+
+endclass : {{apfx}}_single_seq
+
+//----------------------------------------------------------------------
+// N randomised transactions back to back.
+//----------------------------------------------------------------------
+class {{apfx}}_rand_seq extends {{apfx}}_base_seq;
+
+  rand int unsigned num_items;
+
+  constraint c_num_items { soft num_items inside {[1:20]}; }
+
+  `uvm_object_utils({{apfx}}_rand_seq)
+
+  function new(string name = "{{apfx}}_rand_seq");
+    super.new(name);
+  endfunction : new
+
+  virtual task body();
+    {{apfx}}_seq_item item;
+    `uvm_info(get_type_name(),
+              $sformatf("sending %0d {{name}} items", num_items), UVM_MEDIUM)
+    repeat (num_items) begin
+      item = {{apfx}}_seq_item::type_id::create("item");
+      start_item(item);
+      if (!item.randomize())
+        `uvm_error(get_type_name(), "randomization failed")
+      finish_item(item);
+    end
+  endtask : body
+
+endclass : {{apfx}}_rand_seq
+
+`endif // {{APFX}}_SEQ_LIB_SVH

@@ -1,0 +1,30 @@
+//======================================================================
+// {{pfx}}_env_pkg
+//======================================================================
+`ifndef {{PFX}}_ENV_PKG_SV
+`define {{PFX}}_ENV_PKG_SV
+
+package {{pfx}}_env_pkg;
+
+  import uvm_pkg::*;
+  `include "uvm_macros.svh"
+
+{{#agents}}
+  import {{apfx}}_pkg::*;
+{{/agents}}
+
+  `include "{{pfx}}_env_cfg.svh"
+{{#scoreboard}}
+  `include "{{pfx}}_scoreboard.svh"
+{{/scoreboard}}
+{{#virtual_sequencer}}
+  `include "{{pfx}}_virtual_sequencer.svh"
+{{/virtual_sequencer}}
+  `include "{{pfx}}_env.svh"
+{{#virtual_sequencer}}
+  `include "{{pfx}}_vseq_lib.svh"
+{{/virtual_sequencer}}
+
+endpackage : {{pfx}}_env_pkg
+
+`endif // {{PFX}}_ENV_PKG_SV
