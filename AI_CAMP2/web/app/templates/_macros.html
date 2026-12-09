@@ -1,0 +1,24 @@
+{% macro status_tag(s) -%}
+{% set l = status_label.get(s, (s, '')) %}<span class="tag {{ l[1] }}">{{ l[0] }}</span>
+{%- endmacro %}
+{% macro score(v) -%}{{ '%g' % v if v is not none else '-' }}{%- endmacro %}
+{% macro eval_table(evals) %}
+<table>
+  <tr><th>#</th><th>발표자</th><th>주제</th><th>PPT</th><th>영상</th><th>총점</th><th>AI 토큰</th><th>상태</th></tr>
+  {% for e in evals %}
+  {% set vs = e.video_scores.values() | list %}
+  <tr>
+    <td class="mono"><a href="/results/{{ e.id }}">{{ e.id }}</a></td>
+    <td><a href="/results/{{ e.id }}">{{ e.presenter }}</a></td>
+    <td>{{ e.topic_name }}</td>
+    <td>{{ score(e.ppt_score) }}</td>
+    <td>{{ '%g' % (vs | sum) if vs else '-' }}</td>
+    <td><b>{{ score(e.total) }}</b></td>
+    <td class="mono">{{ e.tokens_used }}</td>
+    <td>{{ status_tag(e.status) }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="8" class="muted">아직 평가가 없습니다. <a href="/new">새 평가</a>에서 등록합니다.</td></tr>
+  {% endfor %}
+</table>
+{% endmacro %}

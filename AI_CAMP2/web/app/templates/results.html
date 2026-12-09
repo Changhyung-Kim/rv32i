@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% from "_macros.html" import eval_table %}
+{% block content %}
+<section class="on">
+  <h2>평가 결과</h2>
+  <div class="card">{{ eval_table(evals) }}</div>
+</section>
+{% endblock %}

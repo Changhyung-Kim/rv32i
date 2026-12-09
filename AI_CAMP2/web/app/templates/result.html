@@ -1,0 +1,63 @@
+{% extends "base.html" %}{% from "_macros.html" import status_tag, score %}
+{% block title %}{{ e.presenter }} · 평가 결과{% endblock %}
+{% block content %}
+<section class="on">
+  <h2>평가 결과 — {{ e.presenter }} · {{ e.topic_name }} {{ status_tag(e.status) }}</h2>
+  {% set w = topic.weights %}
+  <div class="grid g4">
+    <div class="card kpi"><b>{{ score(e.total) }} / 100</b><span>총점</span></div>
+    <div class="card kpi"><b>{{ score(e.ppt_score) }} / {{ '%g' % w.get('ppt', 30) }}</b><span>PPT 구성</span></div>
+    <div class="card kpi"><b>{{ '%g' % (e.video_scores.values() | sum) if e.video_scores else '-' }} / {{ '%g' % video_max }}</b><span>발표 영상</span></div>
+    <div class="card kpi"><b>{{ '{:,}'.format(e.tokens_used) }} tok</b><span>이 평가에 사용된 AI</span></div>
+  </div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card">
+      <h3>제출 파일 (원본, 읽기 전용)</h3>
+      <table>
+        <tr><th>종류</th><th>파일</th><th>SHA-256</th></tr>
+        {% for label, u in (('PPT', ppt), ('영상', video)) %}
+        <tr><td>{{ label }}</td>
+          {% if u %}<td>{{ u.orig_name }}<br><span class="mono muted">originals/{{ u.stored_path }}</span></td><td class="mono">{{ u.sha256[:16] }}…</td>
+          {% else %}<td class="muted" colspan="2">없음</td>{% endif %}
+        </tr>
+        {% endfor %}
+      </table>
+      <h3 style="margin-top:14px">PPT 구성 체크리스트</h3>
+      {% if e.detail.get('ppt_checklist') %}
+      <table>
+        <tr><th>필수 섹션</th><th>슬라이드</th><th>결과</th></tr>
+        {% for c in e.detail.ppt_checklist %}<tr><td>{{ c.section }}</td><td>{{ c.slides or '-' }}</td><td>{{ c.result }}</td></tr>{% endfor %}
+      </table>
+      {% else %}
+      <p class="muted">PPT 구성 검사기가 연결되면 여기에 표시됩니다. 필수 섹션: {{ topic.sections | join(', ') }}</p>
+      {% endif %}
+    </div>
+    <div class="card">
+      <h3>점수 입력·수동 보정</h3>
+      <form method="post" action="/results/{{ e.id }}/scores">
+        <label>PPT 구성 (/{{ '%g' % w.get('ppt', 30) }})</label>
+        <input name="ppt_score" type="number" step="0.5" min="0" value="{{ score(e.ppt_score) if e.ppt_score is not none }}">
+        {% for k in video_items %}
+        <label>{{ k }} (/{{ '%g' % w.get(k, 0) }})</label>
+        <input name="v_{{ k }}" type="number" step="0.5" min="0" value="{{ '%g' % e.video_scores[k] if e.video_scores.get(k) is not none }}">
+        {% endfor %}
+        <label>상태</label>
+        <select name="status">
+          {% for k, l in status_label.items() %}<option value="{{ k }}" {{ 'selected' if k == e.status }}>{{ l[0] }}</option>{% endfor %}
+        </select>
+        <label>메모</label>
+        <textarea name="note" rows="2">{{ e.note }}</textarea>
+        <div style="margin-top:10px"><button class="btn p" type="submit">저장</button></div>
+      </form>
+    </div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h3>타임라인 피드백</h3>
+    {% if e.detail.get('timeline') %}
+    <ul class="tl">{% for t in e.detail.timeline %}<li><span class="ts">{{ t.ts }}</span>{{ t.text }}</li>{% endfor %}</ul>
+    {% else %}
+    <p class="muted">영상 분석(오디오 추출 → STT → 규칙 채점 → LLM 1회)은 아직 구현되지 않았습니다.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
