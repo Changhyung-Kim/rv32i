@@ -1,0 +1,53 @@
+:root{
+  --bg:#f6f7f9;--panel:#fff;--ink:#1c2330;--muted:#647087;--line:#e2e6ec;
+  --brand:#2457d6;--brand-soft:#e8eefc;--ok:#1f8a4c;--ok-soft:#e5f5ec;
+  --warn:#b86e00;--warn-soft:#fdf1dc;--bad:#c53030;--bad-soft:#fde8e8;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#11151c;--panel:#1a2029;--ink:#e6eaf0;--muted:#94a0b4;--line:#2b3340;
+  --brand:#6d95ff;--brand-soft:#1e2a46;--ok:#4fc483;--ok-soft:#183325;
+  --warn:#f0a83a;--warn-soft:#3a2c14;--bad:#ff7a7a;--bad-soft:#3d1c1c;}}
+:root[data-theme="dark"]{
+  --bg:#11151c;--panel:#1a2029;--ink:#e6eaf0;--muted:#94a0b4;--line:#2b3340;
+  --brand:#6d95ff;--brand-soft:#1e2a46;--ok:#4fc483;--ok-soft:#183325;
+  --warn:#f0a83a;--warn-soft:#3a2c14;--bad:#ff7a7a;--bad-soft:#3d1c1c;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 "Pretendard","Malgun Gothic",system-ui,sans-serif}
+header{display:flex;align-items:center;gap:16px;padding:12px 20px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:16px;margin:0}
+header .path{color:var(--muted);font-family:Consolas,monospace;font-size:12px}
+nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+nav a{border:0;background:none;color:var(--muted);padding:8px 12px;border-radius:6px;cursor:pointer;font:inherit}
+nav a.on{background:var(--brand-soft);color:var(--brand);font-weight:600}
+main{max-width:1180px;margin:0 auto;padding:20px 16px}
+section{display:none}section.on{display:block}
+h2{font-size:18px;margin:0 0 14px}h3{font-size:14px;margin:0 0 10px}
+.grid{display:grid;gap:14px}.g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.kpi b{display:block;font-size:24px}.kpi span{color:var(--muted);font-size:12px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:500;font-size:12px}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;background:var(--brand-soft);color:var(--brand)}
+.ok{background:var(--ok-soft);color:var(--ok)}.warn{background:var(--warn-soft);color:var(--warn)}.bad{background:var(--bad-soft);color:var(--bad)}
+.muted{color:var(--muted)}.mono{font-family:Consolas,monospace;font-size:12px}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 14px;border-radius:6px;cursor:pointer;font:inherit}
+.btn.p{background:var(--brand);border-color:var(--brand);color:#fff}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:26px;text-align:center;color:var(--muted)}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+input,select,textarea{width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+.radio{display:flex;gap:10px;flex-wrap:wrap}.radio label{flex:1;min-width:220px;margin:0;border:1px solid var(--line);border-radius:8px;padding:12px;color:var(--ink);cursor:pointer}
+.radio input{width:auto;margin-right:6px}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--brand)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0}
+.note{border-left:3px solid var(--warn);background:var(--warn-soft);padding:10px 12px;border-radius:6px;font-size:13px}
+.pipe{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch}
+.pipe div{flex:1;min-width:150px;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:13px}
+.pipe .ai{border-color:var(--warn)}
+pre{margin:0;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto;font-size:12px}
+.tl li{margin:4px 0}.ts{font-family:Consolas,monospace;color:var(--brand);margin-right:6px}
+nav a{text-decoration:none}
+a{color:var(--brand)}
+.flash{border-left:3px solid var(--ok);background:var(--ok-soft);padding:10px 12px;border-radius:6px;margin-bottom:14px}
+.err{border-left:3px solid var(--bad);background:var(--bad-soft);padding:10px 12px;border-radius:6px;margin-bottom:14px}
+form.inline{display:inline}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="on">
+  <h2>주제 관리</h2>
+  <div class="grid g2">
+    <div class="card">
+      <div class="row"><h3 style="margin:0">등록 주제</h3><a class="btn p" href="/topics?edit=__new__">+ 주제 추가</a></div>
+      <table>
+        <tr><th>ID</th><th>주제</th><th>평가</th></tr>
+        {% for t in topics %}
+        <tr><td class="mono"><a href="/topics?edit={{ t.id }}">{{ t.id }}</a></td><td>{{ t.name }}</td><td>{{ t.eval_count }}</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+    <div class="card">
+      {% set c = current or {} %}
+      <h3>{{ (c.id ~ ' 루브릭 편집') if c else '새 주제' }}</h3>
+      <form method="post" action="/topics">
+        <label>주제 ID (예: T03)</label>
+        <input name="topic_id" value="{{ c.id or '' }}" {{ 'readonly' if c }} required pattern="[A-Za-z0-9_\-]{1,20}">
+        <label>주제 이름</label>
+        <input name="name" value="{{ c.name or '' }}" required>
+        <label>설명</label>
+        <input name="description" value="{{ c.description or '' }}">
+        <label>판정 키워드 (쉼표로 구분)</label>
+        <input name="keywords" value="{{ (c.keywords or []) | join(', ') }}">
+        <label>필수 슬라이드 섹션 (쉼표로 구분)</label>
+        <input name="sections" value="{{ (c.sections or []) | join(', ') }}">
+        <label>용어사전 (한 줄에 하나, 정용어: 오용 패턴)</label>
+        <textarea name="glossary" rows="3">{% for k, v in (c.glossary or {}).items() %}{{ k }}: {{ v }}
+{% endfor %}</textarea>
+        <label>배점 (항목=점수, 쉼표로 구분)</label>
+        <input name="weights" value="{% for k, v in (c.weights or {'ppt': 30, '발음': 20, '논리': 20, '용어': 15, '설명': 15}).items() %}{{ k }}={{ '%g' % v }}{{ ', ' if not loop.last }}{% endfor %}">
+        <div style="margin-top:10px"><button class="btn p" type="submit">저장</button></div>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

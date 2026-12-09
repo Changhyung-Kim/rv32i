@@ -38,8 +38,9 @@ PPT는 주제별 구성 체크리스트로, 영상은 위 4개 항목과 타임�
 ```
 AI_CAMP2/
 ├─ README.md        # 이 문서
-└─ mockup/
-   └─ index.html    # 단일 파일 HTML 목업 (CSS/JS 내장)
+├─ mockup/
+│  └─ index.html    # 단일 파일 HTML 목업 (CSS/JS 내장)
+└─ web/             # 관리 웹서버 (FastAPI + SQLite). 실행 방법은 web/README.md
 ```
 
 구현 단계에서 로컬 작업 폴더는 아래 구조를 목표로 합니다 (목업의 설정 화면에도 같은 구조가 나옵니다).

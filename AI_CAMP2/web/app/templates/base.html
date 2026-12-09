@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}UVM 발표 평가기{% endblock %}</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <h1>UVM 발표 평가 자동 검증기</h1>
+  <span class="path">{{ home_path }}</span>
+  <nav>
+    <a href="/" class="{{ 'on' if tab == 'dash' }}">대시보드</a>
+    <a href="/new" class="{{ 'on' if tab == 'new' }}">새 평가</a>
+    <a href="/results" class="{{ 'on' if tab == 'result' }}">평가 결과</a>
+    <a href="/topics" class="{{ 'on' if tab == 'topic' }}">주제 관리</a>
+    <a href="/usage" class="{{ 'on' if tab == 'cost' }}">AI 사용량·설정</a>
+  </nav>
+</header>
+<main>
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% from "_macros.html" import eval_table %}
+{% block content %}
+<section class="on">
+  <h2>대시보드</h2>
+  <div class="grid g4">
+    <div class="card kpi"><b>{{ stats.evaluations }}</b><span>등록 평가</span></div>
+    <div class="card kpi"><b>{{ stats.done }}</b><span>평가 완료</span></div>
+    <div class="card kpi"><b>{{ stats.avg_total if stats.avg_total is not none else '-' }}</b><span>평균 점수</span></div>
+    <div class="card kpi"><b>{{ '{:,}'.format(usage.month_tokens) }}</b><span>이번 달 AI 토큰 (한도 {{ '{:,}'.format(usage.monthly_limit) }})</span></div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h3>최근 평가</h3>
+    {{ eval_table(evals) }}
+  </div>
+</section>
+{% endblock %}

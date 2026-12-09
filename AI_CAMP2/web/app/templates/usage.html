@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="on">
+  <h2>AI 사용량·설정</h2>
+  <div class="grid g4">
+    <div class="card kpi"><b>{{ '{:,}'.format(usage.month_tokens) }}</b><span>{{ usage.month }} 사용 토큰</span></div>
+    <div class="card kpi"><b>{{ '{:,}'.format(usage.remaining) }}</b><span>이번 달 남은 토큰</span></div>
+    <div class="card kpi"><b>{{ '{:,}'.format(usage.per_eval_limit) }}</b><span>평가 1건 최대 토큰</span></div>
+    <div class="card kpi"><b>{{ '{:,}'.format(usage.all_time_tokens) }}</b><span>누적 토큰</span></div>
+  </div>
+  {% set pct = (usage.month_tokens * 100 / usage.monthly_limit) if usage.monthly_limit else 100 %}
+  <div class="card" style="margin-top:14px">
+    <div class="row"><span>월 한도 사용률</span><b>{{ '%.1f' % pct }}%</b></div>
+    <div class="bar"><i style="width:{{ [pct, 100] | min }}%"></i></div>
+  </div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card">
+      <h3>AI 사용 정책</h3>
+      <form method="post" action="/usage/settings">
+        <div class="row"><span>월 토큰 한도</span><input style="width:140px" type="number" min="0" name="monthly_token_limit" value="{{ usage.monthly_limit }}"></div>
+        <div class="row"><span>평가 1건 최대 토큰</span><input style="width:140px" type="number" min="0" name="per_eval_token_limit" value="{{ usage.per_eval_limit }}"></div>
+        <div style="margin-top:10px"><button class="btn p" type="submit">저장</button></div>
+      </form>
+      <p class="muted">한도를 넘는 기록 요청(<span class="mono">POST /api/usage</span>)은 429로 거절합니다.</p>
+    </div>
+    <div class="card">
+      <h3>최근 AI 호출 기록</h3>
+      <table>
+        <tr><th>시각(UTC)</th><th>평가</th><th>용도</th><th>토큰</th></tr>
+        {% for r in rows %}
+        <tr><td class="mono">{{ r.created_at[:16] }}</td><td>{% if r.evaluation_id %}<a href="/results/{{ r.evaluation_id }}">{{ r.presenter }}</a>{% else %}-{% endif %}</td><td>{{ r.purpose }}</td><td class="mono">{{ r.tokens }}</td></tr>
+        {% else %}
+        <tr><td colspan="4" class="muted">기록 없음</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}
