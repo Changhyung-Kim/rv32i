@@ -1,0 +1,24 @@
+name: pptcheck
+
+on:
+  push:
+    paths: ["AI_CAMP2/app/**", "AI_CAMP2/topics/**", ".github/workflows/pptcheck.yml"]
+  pull_request:
+    paths: ["AI_CAMP2/app/**", "AI_CAMP2/topics/**", ".github/workflows/pptcheck.yml"]
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        working-directory: AI_CAMP2/app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q
