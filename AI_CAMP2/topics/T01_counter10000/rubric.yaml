@@ -1,0 +1,55 @@
+# T01 · 10000진 카운터 (Control Unit / Data Path)
+# pptcheck가 읽는 PPT 구성 루브릭입니다. 형식은 AI_CAMP2/app/README.md 참고.
+id: T01
+name: 10000진 카운터 (CU/DP)
+
+# 주제 자동 판정에 쓰는 키워드 (PPT 전체 텍스트에서 등장 횟수를 셉니다)
+keywords: [10000, counter, 카운터, tick, prescaler, FND, control unit, datapath, data path, FSM]
+
+points:
+  ppt: 30          # PPT 구성 배점. 섹션 weight 비율로 나눠 갖습니다.
+
+sections:
+  - id: overview
+    name: 개요 / 설계 목표
+    keywords: [개요, overview, 설계 목표, 목표, objective, introduction, 소개]
+
+  - id: block_diagram
+    name: Block Diagram (CU / DP 분리)
+    keywords: [block diagram, 블록 다이어그램, 블록도, 구조도, architecture]
+    require_image: true
+    items:
+      - name: CU
+        keywords: [control unit, CU, 제어부]
+      - name: DP
+        keywords: [datapath, data path, DP, 데이터패스, 데이터 패스]
+
+  - id: fsm
+    name: FSM 상태도
+    keywords: [FSM, 상태도, state diagram, state machine, 상태 천이, 상태 전이]
+
+  - id: uvm
+    name: UVM 구조 (env/agent/driver/monitor/scoreboard)
+    keywords: [UVM 구조, UVM 환경, UVM testbench, UVM architecture, testbench 구조, 검증 환경, 검증 구조]
+    items:
+      - {name: env, keywords: [env, environment]}
+      - {name: agent, keywords: [agent]}
+      - {name: driver, keywords: [driver, 드라이버]}
+      - {name: monitor, keywords: [monitor, 모니터]}
+      - {name: scoreboard, keywords: [scoreboard, 스코어보드]}
+
+  - id: waveform
+    name: 시뮬레이션 파형 / 결과
+    keywords: [파형, waveform, simulation, 시뮬레이션, 검증 결과, test result]
+
+  - id: coverage
+    name: Coverage 리포트
+    keywords: [coverage, 커버리지]
+
+  - id: conclusion
+    name: 결론 / 트러블슈팅
+    keywords: [결론, conclusion, 트러블슈팅, troubleshooting, 고찰, 느낀 점, 회고]
+
+quality:
+  max_chars_per_slide: 400   # 넘으면 '글자 과다'
+  skip_cover: true           # 1번 슬라이드가 제목 슬라이드 레이아웃(표지)이면 섹션 판정에서 제외

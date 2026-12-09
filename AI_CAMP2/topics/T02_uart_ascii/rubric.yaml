@@ -1,0 +1,61 @@
+# T02 · UART + ASCII 디코더
+# pptcheck가 읽는 PPT 구성 루브릭입니다. 형식은 AI_CAMP2/app/README.md 참고.
+id: T02
+name: UART + ASCII Decoder
+
+keywords: [UART, baud, 보레이트, ASCII, decoder, 디코더, TX, RX, start bit, stop bit, oversampling]
+
+points:
+  ppt: 30
+
+sections:
+  - id: overview
+    name: 개요 / 설계 목표
+    keywords: [개요, overview, 설계 목표, 목표, objective, introduction, 소개]
+
+  - id: block_diagram
+    name: Block Diagram (UART TX/RX · ASCII Decoder)
+    keywords: [block diagram, 블록 다이어그램, 블록도, 구조도, architecture]
+    require_image: true
+    items:
+      - {name: TX, keywords: [TX, transmitter, 송신]}
+      - {name: RX, keywords: [RX, receiver, 수신]}
+      - {name: ASCII Decoder, keywords: [ASCII, decoder, 디코더]}
+
+  - id: uart_protocol
+    name: UART 프레임 / Baud rate
+    keywords: [UART 프레임, frame, 프레임, baud, 보레이트, start bit, stop bit, 타이밍]
+
+  - id: fsm
+    name: TX/RX FSM 상태도
+    keywords: [FSM, 상태도, state diagram, state machine, 상태 천이, 상태 전이]
+
+  - id: ascii_decoder
+    name: ASCII 디코딩 로직
+    keywords: [ASCII 디코더, ASCII decoder, ASCII 디코딩, 디코딩, decoding, ASCII]
+
+  - id: uvm
+    name: UVM 구조 (env/agent/driver/monitor/scoreboard)
+    keywords: [UVM 구조, UVM 환경, UVM testbench, UVM architecture, testbench 구조, 검증 환경, 검증 구조]
+    items:
+      - {name: env, keywords: [env, environment]}
+      - {name: agent, keywords: [agent]}
+      - {name: driver, keywords: [driver, 드라이버]}
+      - {name: monitor, keywords: [monitor, 모니터]}
+      - {name: scoreboard, keywords: [scoreboard, 스코어보드]}
+
+  - id: waveform
+    name: 시뮬레이션 파형 / 결과
+    keywords: [파형, waveform, simulation, 시뮬레이션, 검증 결과, test result]
+
+  - id: coverage
+    name: Coverage 리포트
+    keywords: [coverage, 커버리지]
+
+  - id: conclusion
+    name: 결론 / 트러블슈팅
+    keywords: [결론, conclusion, 트러블슈팅, troubleshooting, 고찰, 느낀 점, 회고]
+
+quality:
+  max_chars_per_slide: 400   # 넘으면 '글자 과다'
+  skip_cover: true           # 1번 슬라이드가 제목 슬라이드 레이아웃(표지)이면 섹션 판정에서 제외
